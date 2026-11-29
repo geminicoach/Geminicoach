@@ -7,7 +7,7 @@
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="favicon-180.png">
 
-  <meta name="description" content="A preview of the Gemini Education Learning Library: college-level courses in nutrition, physiology, and health science, taught like a coach. Try a question and join the waitlist." />
+  <meta name="description" content="A preview of the Gemini Education Learning Library: college-level courses in nutrition, physiology, and health science, taught like a coach. Try a question and start learning today." />
 <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:ital,wght@0,300;0,400;0,600;0,700;1,300&family=Barlow+Condensed:wght@600;700&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
@@ -112,7 +112,7 @@
     <a class="navlink active" href="education.html">Education</a>
     <a class="navlink" href="booking.html">Book Session</a>
     <a class="login" href="education/login.html">Log in</a>
-    <a class="cta" href="#waitlist">Join waitlist</a>
+    <a class="cta" href="education/login.html">Join GELL</a>
   </nav>
 
   <header class="hero">
@@ -127,7 +127,7 @@
       <div class="mean">Gemini Education Learning Library</div>
       <p>College-level health science across nutrition, physiology, hormones, and recovery, taught the way a coach actually explains it. Self-paced, structured, and built to take you from the basics to real depth.</p>
       <div class="btnrow">
-        <a class="btn primary" href="#waitlist">Join the waitlist</a>
+        <a class="btn primary" href="education/login.html">Join GELL</a>
         <a class="btn ghost" href="blog.html">Read free on the blog</a>
       </div>
     </div>
@@ -280,17 +280,16 @@
     </div>
   </section>
 
-  <section class="blk" id="waitlist">
+  <section class="blk" id="join">
     <div class="wrap">
       <div class="waitwrap">
-        <h2>Be first in when GELL opens</h2>
-        <div class="sub">We're putting the finishing touches on the library. Join the waitlist and we'll notify you the day it goes live.</div>
-        <div class="bonus"><strong>Waitlist bonus:</strong> everyone who joins gets <strong>$50/mo off coaching with Parker</strong>. No minimum, no contract.</div>
-        <form class="wf" id="wf" novalidate>
-          <input type="email" id="wemail" placeholder="you@email.com" autocomplete="email" required>
-          <button class="btn primary" type="submit" id="wbtn">Join the waitlist</button>
-        </form>
-        <div class="wmsg" id="wmsg"></div>
+        <h2>GELL is open. The founding rate is live.</h2>
+        <div class="sub">Full access to the library, self-paced, with quizzes, exams, and certificates. Create your account and start today.</div>
+        <div class="bonus"><strong>Founding members:</strong> the first <strong>50 lock in $50/mo for life</strong>. After that it moves to $100/mo. No contract, cancel anytime.</div>
+        <div class="btnrow" style="justify-content:center;margin-top:1.4rem;">
+          <a class="btn primary" href="education/login.html">Join GELL — $50/mo</a>
+          <a class="btn ghost" href="education/login.html">Member log in</a>
+        </div>
       </div>
     </div>
   </section>
@@ -319,31 +318,5 @@
     });
   </script>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-  <script>
-    (function(){
-      var URL_="https://btnqyetimebksqxxvqxl.supabase.co";
-      var KEY_="sb_publishable_hnDaEyTkttG2Q4yF_YmDpw_tWYcY7c4";
-      var sb = (window.supabase && window.supabase.createClient) ? window.supabase.createClient(URL_, KEY_) : null;
-      var form=document.getElementById("wf"), msg=document.getElementById("wmsg"), btn=document.getElementById("wbtn"), email=document.getElementById("wemail");
-      function say(t, ok){ msg.textContent=t; msg.className="wmsg "+(ok?"ok":"err"); }
-      form.addEventListener("submit", function(e){
-        e.preventDefault();
-        var v=(email.value||"").trim();
-        if(!v || v.indexOf("@")===-1){ say("Enter a valid email.", false); return; }
-        if(!sb){ say("Sign-up is warming up — try again in a moment.", false); return; }
-        btn.disabled=true; btn.textContent="Joining…";
-        sb.from("waitlist").insert({ email:v, source:"gell-preview" }).then(function(r){
-          btn.disabled=false; btn.textContent="Join the waitlist";
-          if(r.error){
-            if(r.error.code==="23505"){ say("You're already on the list — see you at launch!", true); form.reset(); }
-            else { say("Something went wrong. Please try again.", false); }
-            return;
-          }
-          say("You're on the list! We'll email you the day GELL opens.", true); form.reset();
-        }, function(){ btn.disabled=false; btn.textContent="Join the waitlist"; say("Couldn't reach the server. Try again.", false); });
-      });
-    })();
-  </script>
 </body>
 </html>
