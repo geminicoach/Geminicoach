@@ -16,6 +16,84 @@
     auth: { persistSession: true, autoRefreshToken: true }
   });
 
+  // Comped-member allowlists, stored as SHA-256 hashes of the lowercased email
+  // so the raw addresses are never exposed in this public file. To add a member,
+  // SHA-256 their lowercased email and paste the digest into the right list.
+  var CHARTER_H = [
+    "1cf89b5580bb797d7df3306fd6c4758deb681258a8aa76eb1d9a46199e436e48",
+    "19f0655fcee56f4ecf9c29ec9157920f23de66f7cbc56be3d3e16a9c3290b7dd",
+    "07b58003e8c926843918b7fd757ffe4949328f666e014c4d4d6ab690c8bcee71",
+    "a422092b49b68f0cba6f3bb7ddeebeb27bd69051e64d2b454a369cf2748bd884"
+  ];
+  var FLAGSHIP_H = [
+    "88862c3edab57bad77801129c28d0f097975e92840f9c7b6bdb7429762171093",
+    "6552605442351cc9325375864bc94bcb81d6b53c9988f6e6ef2ba77bef7a2aa3"
+  ];
+  // tester/admin bypass allowlist (SHA-256 of lowercased email), used to unlock
+  // content and exams without a subscription. No raw emails in source.
+  var BYPASS_H = [
+    "1cf89b5580bb797d7df3306fd6c4758deb681258a8aa76eb1d9a46199e436e48",
+    "a99ddecb8209521907dc723afbaf4355f6741fc04ece63f521e3d9e8c10549a0"
+  ];
+
+  // Minimal synchronous SHA-256 (ASCII input). Keeps compTier synchronous so
+  // the rest of the access flow is unchanged.
+  function sha256(ascii){
+    function rr(value, amount){ return (value>>>amount) | (value<<(32-amount)); }
+    var mathPow = Math.pow, maxWord = mathPow(2,32), result = '', words = [];
+    var asciiBitLength = ascii.length*8;
+    var hash = sha256.h = sha256.h || [];
+    var k = sha256.k = sha256.k || [];
+    var primeCounter = k.length;
+    var isComposite = {};
+    for (var candidate = 2; primeCounter < 64; candidate++){
+      if (!isComposite[candidate]){
+        for (var i = 0; i < 313; i += candidate){ isComposite[i] = candidate; }
+        hash[primeCounter] = (mathPow(candidate, .5)*maxWord)|0;
+        k[primeCounter++] = (mathPow(candidate, 1/3)*maxWord)|0;
+      }
+    }
+    ascii += '\x80';
+    while (ascii.length%64 - 56) ascii += '\x00';
+    for (var i = 0; i < ascii.length; i++){
+      var j = ascii.charCodeAt(i);
+      if (j>>8) return;
+      words[i>>2] |= j << ((3 - i)%4)*8;
+    }
+    words[words.length] = ((asciiBitLength/maxWord)|0);
+    words[words.length] = (asciiBitLength);
+    for (var j = 0; j < words.length;){
+      var w = words.slice(j, j += 16);
+      var oldHash = hash;
+      hash = hash.slice(0, 8);
+      for (var i = 0; i < 64; i++){
+        var w15 = w[i - 15], w2 = w[i - 2];
+        var a = hash[0], e = hash[4];
+        var temp1 = hash[7]
+          + (rr(e,6) ^ rr(e,11) ^ rr(e,25))
+          + ((e&hash[5])^((~e)&hash[6])) + k[i]
+          + (w[i] = (i < 16) ? w[i] : (
+              w[i-16]
+              + (rr(w15,7) ^ rr(w15,18) ^ (w15>>>3))
+              + w[i-7]
+              + (rr(w2,17) ^ rr(w2,19) ^ (w2>>>10))
+            )|0);
+        var temp2 = (rr(a,2) ^ rr(a,13) ^ rr(a,22))
+          + ((a&hash[1])^(a&hash[2])^(hash[1]&hash[2]));
+        hash = [(temp1 + temp2)|0].concat(hash);
+        hash[4] = (hash[4] + temp1)|0;
+      }
+      for (var i = 0; i < 8; i++){ hash[i] = (hash[i] + oldHash[i])|0; }
+    }
+    for (var i = 0; i < 8; i++){
+      for (var j = 3; j + 1; j--){
+        var b = (hash[i]>>(j*8))&255;
+        result += ((b < 16) ? 0 : '') + b.toString(16);
+      }
+    }
+    return result;
+  }
+
   window.GEM = {
     ready: true,
     sb: sb,
@@ -132,21 +210,25 @@
     },
 
     // ─── Subscription / access gate ──────────────────────────────────
-    // Charter members: early sign-ups comped for life. Free access, no Stripe row,
-    // shown a "Charter Member" label. Keep lowercase.
-    CHARTER: ["parker.gemini.coach@gmail.com", "ebylander01@gmail.com", "liamtsc1@gmail.com", "jademckenzie3256@gmail.com"],
-    FLAGSHIP: ["connor@calibrated-strength.us", "kobie@calibrated-strength.us"],
+    // Charter / flagship members: early sign-ups comped for life. Free access,
+    // no Stripe row, shown a member label. Allowlists live above as SHA-256
+    // hashes (CHARTER_H / FLAGSHIP_H), not raw emails.
     PAYMENT_LINK: "https://buy.stripe.com/4gM28sch5gBo7Z802c7bW02",
 
-    // returns "charter" | "flagship" | null — both tiers get free access
+    // returns "charter" | "flagship" | null (both tiers get free access)
     compTier: function (email) {
-      var e = (email || "").trim().toLowerCase();
-      if (this.CHARTER.indexOf(e) !== -1) return "charter";
-      if (this.FLAGSHIP.indexOf(e) !== -1) return "flagship";
+      var h = sha256((email || "").trim().toLowerCase());
+      if (CHARTER_H.indexOf(h) !== -1) return "charter";
+      if (FLAGSHIP_H.indexOf(h) !== -1) return "flagship";
       return null;
     },
     isCharter: function (email) { return this.compTier(email) === "charter"; },
     isComp: function (email) { return this.compTier(email) !== null; },
+
+    // tester/admin bypass allowlist (hashed), used by course.html + exam.html
+    isBypass: function (email) {
+      return BYPASS_H.indexOf(sha256((email || "").trim().toLowerCase())) !== -1;
+    },
 
     // true if the signed-in user has an active/trialing Stripe subscription
     hasActiveSubscription: function () {
