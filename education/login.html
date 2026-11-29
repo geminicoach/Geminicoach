@@ -117,6 +117,7 @@
         '<div class="fieldgrp"><label>Password</label><div class="field"><span class="lead-ic">'+LOCK+'</span>'+
           '<input id="pw" type="password" autocomplete="'+(mode==="signup"?"new-password":"current-password")+'" placeholder="Enter your password">'+
           '<button type="button" class="eye" id="eye" aria-label="Show password">'+EYE+'</button></div></div>'+
+        (mode==="signup"?'<div style="font-size:12px;color:#8aa0b8;margin:-4px 2px 12px;line-height:1.45">At least 6 characters, including an uppercase and a lowercase letter, a number, and a symbol.</div>':'')+
         '<button class="primary" id="go">'+(mode==="signup"?"Create account":"Sign In")+'</button>'+
         (mode==="signup"?'':'<span class="forgot" id="forgot">Forgot password?</span>')+
         '<div class="msg" id="msg"></div>'+
@@ -128,12 +129,14 @@
 
       var $=function(id){return document.getElementById(id);};
       function msg(t,ok){ $("msg").textContent=t; $("msg").className="msg "+(ok?"ok":"err"); }
+      function pwProblem(p){ p=p||""; if(p.length<6) return "Password must be at least 6 characters."; if(!/[a-z]/.test(p)) return "Password needs a lowercase letter."; if(!/[A-Z]/.test(p)) return "Password needs an uppercase letter."; if(!/[0-9]/.test(p)) return "Password needs a number."; if(!/[^A-Za-z0-9]/.test(p)) return "Password needs a symbol."; return ""; }
       if($("toup")) $("toup").onclick=function(){mode="signup";render();};
       if($("toin")) $("toin").onclick=function(){mode="signin";render();};
       var eye=$("eye"); if(eye) eye.onclick=function(){ var p=$("pw"); p.type=(p.type==="password"?"text":"password"); };
       $("go").onclick=function(){
         var email=($("email").value||"").trim(), pw=$("pw").value;
         if(!email||!pw){ msg("Enter your email and password."); return; }
+        if(mode==="signup"){ var pe=pwProblem(pw); if(pe){ msg(pe); return; } }
         msg("Working…",true);
         if(mode==="signup"){
           var nm=$("name")?$("name").value.trim():"";
