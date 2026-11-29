@@ -147,9 +147,9 @@
   (function(){
     var app = document.getElementById("app");
     var esc = function(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(m){return ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" })[m];}); };
-    var CHARTER = ["parker.gemini.coach@gmail.com","ebylander01@gmail.com","liamtsc1@gmail.com","jademckenzie3256@gmail.com"];
-    var FLAGSHIP = ["connor@calibrated-strength.us","kobie@calibrated-strength.us"];
-    function compTier(email){ var e=(email||"").toLowerCase(); if(CHARTER.indexOf(e)!==-1) return "charter"; if(FLAGSHIP.indexOf(e)!==-1) return "flagship"; return null; }
+    // Comp tier comes from auth.js (GEM.compTier), which matches SHA-256 hashes,
+    // so no raw emails are stored in this file.
+    function compTier(email){ return (window.GEM && GEM.compTier) ? GEM.compTier(email) : null; }
     var FOUNDING_LIMIT = 50;                 // first N NON-comped accounts get the public reward
     var FOUNDING_CODE  = "FOUNDING50";       // public first-50 coaching code (Stripe, coaching-only)
     var CREW_CODE      = "OG-Geminis";       // comped members' coaching code (Stripe, coaching-only)
